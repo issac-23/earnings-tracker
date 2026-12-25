@@ -27,7 +27,11 @@ async function tiingoGet(path: string, symbol: string, apiKey: string, fetchFn: 
   }
   if (res.status === 429) throw new DataError("RATE_LIMIT", "Price-data limit reached — wait an hour and try again.");
   if (!res.ok) throw new DataError("UPSTREAM", "Couldn't reach the data provider.");
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw new DataError("UPSTREAM", "Unexpected price data from Tiingo.");
+  }
 }
 
 export async function fetchPrices(symbol: string, startDate: string, apiKey: string, fetchFn: typeof fetch = fetch): Promise<PriceBar[]> {

@@ -60,6 +60,13 @@ describe("fetchPrices", () => {
   });
 });
 
+describe("non-JSON 200", () => {
+  it("maps to UPSTREAM, not a raw SyntaxError", async () => {
+    const f = vi.fn(async () => new Response("<html>oops</html>", { status: 200 }));
+    await expect(fetchPrices("X", "2022-01-01", "KEY", f as unknown as typeof fetch)).rejects.toMatchObject({ code: "UPSTREAM" });
+  });
+});
+
 describe("fetchName", () => {
   it("returns the company name or null", async () => {
     expect(await fetchName("NVDA", "KEY", respond(200, { name: "NVIDIA Corp" }) as unknown as typeof fetch)).toBe("NVIDIA Corp");

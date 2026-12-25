@@ -33,6 +33,9 @@ function assertAvOk(json: unknown): asserts json is Record<string, unknown> {
     if (/apikey is invalid|apikey.*missing/i.test(info)) {
       throw new DataError("MISSING_KEY", "Alpha Vantage API key is invalid. Check ALPHAVANTAGE_API_KEY (.env.local when running locally, the host's environment variables when deployed).");
     }
+    if (/burst|per second/i.test(info)) {
+      throw new DataError("RATE_LIMIT", "The data provider is busy — wait a minute and try again.");
+    }
     throw new DataError("RATE_LIMIT", "Daily data limit reached — try again tomorrow or use a ticker you've looked up before.");
   }
 }
@@ -91,7 +94,11 @@ async function avGet(fn: string, symbol: string, apiKey: string, fetchFn: typeof
     throw new DataError("UPSTREAM", "Couldn't reach the data provider.");
   }
   if (!res.ok) throw new DataError("UPSTREAM", "Couldn't reach the data provider.");
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw new DataError("UPSTREAM", "Unexpected response from Alpha Vantage.");
+  }
 }
 
 /**

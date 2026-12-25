@@ -21,6 +21,15 @@ const EARNINGS_JSON = {
   ],
 };
 
+describe("fetchEarnings non-JSON 200", () => {
+  beforeEach(() => configureAvGate({ spacingMs: 0 }));
+  afterEach(() => resetAvGate());
+  it("maps to UPSTREAM, not a raw SyntaxError", async () => {
+    const f = vi.fn(async () => new Response("<html>oops</html>", { status: 200 }));
+    await expect(fetchEarnings("T", "KEY", f as unknown as typeof fetch)).rejects.toMatchObject({ code: "UPSTREAM" });
+  });
+});
+
 describe("parseEarnings", () => {
   it("parses numbers, None, and report timing", () => {
     expect(parseEarnings(EARNINGS_JSON, "TEST")).toEqual([
@@ -35,6 +44,8 @@ describe("parseEarnings", () => {
     expect(codeOf(() => parseEarnings({ Note: "Thank you for using Alpha Vantage! Please consider premium." }, "T"))).toBe("RATE_LIMIT");
     expect(codeOf(() => parseEarnings({ Information: "the parameter apikey is invalid or missing." }, "T"))).toBe("MISSING_KEY");
     expect(codeOf(() => parseEarnings({ "Error Message": "Invalid API call." }, "T"))).toBe("NOT_FOUND");
+    expect(() => parseEarnings({ Information: "Burst pattern detected: 1 request per second." }, "T")).toThrow(/busy/);
+    expect(() => parseEarnings({ Information: "Our standard API rate limit is 25 requests per day." }, "T")).toThrow(/Daily/);
     expect(codeOf(() => parseEarnings({}, "T"))).toBe("NOT_FOUND");
   });
 
