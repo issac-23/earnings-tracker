@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { resultFromResponse } from "@/lib/tickerResponse";
 import type { TickerReport } from "@/lib/types";
-import { QuarterChart } from "./QuarterChart";
 import { QuarterTable } from "./QuarterTable";
 import { SearchBox } from "./SearchBox";
 import { SummaryStrip } from "./SummaryStrip";
@@ -14,6 +14,12 @@ type State =
   | { status: "loading" }
   | { status: "error"; message: string; canRetry: boolean }
   | { status: "done"; report: TickerReport };
+
+// Recharts is ~110 KB gzipped and only needed once a report exists; keep it out of the first load.
+const QuarterChart = dynamic(() => import("./QuarterChart").then((m) => m.QuarterChart), {
+  ssr: false,
+  loading: () => <div className="h-72" aria-hidden />,
+});
 
 const BASE_TITLE = "Earnings Reaction Tracker";
 
